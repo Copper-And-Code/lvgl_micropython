@@ -1,0 +1,15 @@
+{
+    "deploy": [
+        "deploy.md"
+    ],
+    "features": [
+        "External Flash",
+        "External RAM",
+        "USB"
+    ],
+    "images": [],
+    "mcu": "stm32h7",
+    "product": "DEV190806042",
+    "url": "",
+    "vendor": "Aliexpress"
+}

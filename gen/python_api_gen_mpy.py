@@ -313,6 +313,15 @@ cpp_cmd.extend(unknownargs)
 
 cpp_cmd = ' '.join(cpp_cmd)
 
+# The preprocessor output is redirected with '>>' (append), so a .pp left
+# over from a previous (possibly failed) run would be concatenated with the
+# fresh output. pycparser would then parse duplicated/garbled C, producing a
+# truncated, invalid lv_mpy.c (callbacks referenced but their bodies dropped)
+# and a non-zero exit. This made clean rebuilds look non-deterministic. Always
+# start from an empty .pp so the generation is reproducible.
+if os.path.exists(pp_file):
+    os.remove(pp_file)
+
 p = subprocess.Popen(
     cpp_cmd,
     stdout=subprocess.PIPE,
@@ -1637,10 +1646,18 @@ void *mp_lv_roots;
 
 void mp_lv_init_gc()
 {
-    static bool mp_lv_roots_initialized = false;
-    if (!mp_lv_roots_initialized) {
+    // Allocate lv_global on the GC heap, keyed on the root pointer rather than
+    // a static flag, so it is re-allocated after a soft reset. The GC heap is
+    // wiped on soft reset, which frees the previous lv_global; a static-flag
+    // guard would then leave mp_lv_roots dangling into reused memory and the
+    // next lv_init() would read garbage. A port/board that clears
+    // MP_STATE_VM(mp_lv_roots) on soft reset (see e.g. the STM32H7_CORE board
+    // soft-reset hook) gets a fresh lv_global here; ports that do not keep the
+    // previous behaviour (allocated once).
+    if (MP_STATE_VM(mp_lv_roots) == NULL) {
         mp_lv_roots = MP_STATE_VM(mp_lv_roots) = m_new0(lv_global_t, 1);
-        mp_lv_roots_initialized = true;
+    } else {
+        mp_lv_roots = MP_STATE_VM(mp_lv_roots);
     }
 }
 

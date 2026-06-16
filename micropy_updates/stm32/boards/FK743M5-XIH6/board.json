@@ -1,0 +1,16 @@
+{
+    "deploy": [
+        "deploy.md"
+    ],
+    "features": [
+        "External Flash",
+        "External RAM",
+        "microSD",
+        "USB"
+    ],
+    "images": [],
+    "mcu": "stm32h7",
+    "product": "FK743M5-XIH6",
+    "url": "",
+    "vendor": "Aliexpress"
+}

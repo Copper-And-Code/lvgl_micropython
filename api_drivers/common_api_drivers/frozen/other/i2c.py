@@ -7,12 +7,35 @@ class I2C(object):
     class Bus(object):
 
         def __init__(self, host, scl, sda, freq=400000, use_locks=False):
-            self._bus = machine.I2C(
-                host,
-                scl=machine.Pin(scl),
-                sda=machine.Pin(sda),
-                freq=freq
-            )
+            # A negative/None host selects a software I2C on the given pins.
+            # Branch on host first so we use SoftI2C directly instead of the
+            # deprecated machine.I2C(-1, ...) form (which only warns).
+            if host in (-1, None):
+                self._bus = machine.SoftI2C(
+                    scl=machine.Pin(scl),
+                    sda=machine.Pin(sda),
+                    freq=freq
+                )
+            else:
+                try:
+                    self._bus = machine.I2C(
+                        host,
+                        scl=machine.Pin(scl),
+                        sda=machine.Pin(sda),
+                        freq=freq
+                    )
+                except (ValueError, TypeError):
+                    # Some ports (e.g. stm32, which reports sys.platform ==
+                    # 'pyboard') reject explicit scl/sda on a hardware I2C
+                    # peripheral (its pins are fixed); retry with the
+                    # board-configured pins. Restrict to that port so a genuine
+                    # bad-host/bad-pin error on other ports is not masked.
+                    # (task_handler.py keys off the same 'pyboard' string for
+                    # the stm32 port.)
+                    import sys
+                    if sys.platform != 'pyboard':
+                        raise
+                    self._bus = machine.I2C(host, freq=freq)
 
             if use_locks:
                 import _thread

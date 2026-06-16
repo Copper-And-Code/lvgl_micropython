@@ -37,6 +37,11 @@
        #include "modules/machine/spi.h"
     #endif
 
+    // Declarations of machine_spi_type and mp_machine_spi_p_t (the SPI
+    // protocol struct with .transfer). Required by s_spi_init below; the
+    // bundled mp_spi_common.h only provides the bus/device model.
+    #include "extmod/modmachine.h"
+
     /*
     typedef enum _mp_spi_state_t {
         MP_SPI_STATE_STOPPED,
@@ -132,7 +137,7 @@
         mp_lcd_spi_bus_obj_t *self = m_new_obj(mp_lcd_spi_bus_obj_t);
         self->base.type = &mp_lcd_spi_bus_type;
 
-        self->spi_bus = (machine_hw_spi_device_obj_t *)MP_OBJ_TO_PTR(args[ARG_spi_bus].u_obj);
+        self->spi_bus = (mp_machine_hw_spi_device_obj_t *)MP_OBJ_TO_PTR(args[ARG_spi_bus].u_obj);
 
     #if !defined(IDF_VER)
         self->callback = mp_const_none;
@@ -219,9 +224,10 @@
         spi_args[6] = MP_ROM_QSTR(MP_QSTR_sck);
         spi_args[7] = self->spi_bus->spi_bus->sck;
         spi_args[8] = MP_ROM_QSTR(MP_QSTR_mosi);
-        spi_args[9] = self->spi_bus->spi_bus->mosi;
+        // bus/device SPI model: data0 == MOSI, data1 == MISO for standard SPI
+        spi_args[9] = self->spi_bus->spi_bus->data0;
         spi_args[10] = MP_ROM_QSTR(MP_QSTR_miso);
-        spi_args[11] = self->spi_bus->spi_bus->miso;
+        spi_args[11] = self->spi_bus->spi_bus->data1;
 
 
         spi = MP_OBJ_TO_PTR(MP_OBJ_TYPE_GET_SLOT(&machine_spi_type, make_new)((mp_obj_t)&machine_spi_type, 2, 5, spi_args));
