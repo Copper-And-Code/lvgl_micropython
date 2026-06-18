@@ -45,7 +45,14 @@ PANELS = {
     ),
     'RGB043M2': dict(
         width=800, height=480,
-        hpw=4, hbp=40, hfp=40, vpw=4, vbp=13, vfp=13,
+        # Horizontal position bench-tuned: with hbp=40 the active window sat
+        # ~36 px too far right (black strip on the left, last columns clipped off
+        # the right). Moving 36 pixel-clocks from the back porch to the front
+        # porch (hbp 40->4, hfp 40->76) shifts the image left so it fills the
+        # panel edge-to-edge. The 884-wide horizontal total is unchanged, so the
+        # 27 MHz pixel clock and ~59.9 Hz refresh are unaffected. This alignment
+        # is a property of this panel; verify per panel model.
+        hpw=4, hbp=4, hfp=76, vpw=4, vbp=13, vfp=13,
         de_idle_high=False, pclk_active_low=True,
         pll3=dict(m=5, n=54, p=2, q=4, r=10),  # 27 MHz -> ~59.9 Hz (884x510 total)
     ),
