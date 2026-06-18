@@ -96,8 +96,8 @@ def make_display(panel='IPS1024x600', fmt='RGB888',
     p = rgb_panels.PANELS[panel]
     color_space, _ = rgb_panels.FMT[fmt]
 
-    # Backlight on; this board has no dedicated panel reset line.
-    _keep['bl'] = Pin(_pin(_BOARD['bl']), Pin.OUT, value=1)
+    # This board has no dedicated panel reset line. The backlight is handed to
+    # the display driver below (backlight_pin), not driven here.
     if _BOARD['rst'] is not None:
         _keep['rst'] = Pin(_pin(_BOARD['rst']), Pin.OUT, value=1)
 
@@ -157,8 +157,17 @@ def make_display(panel='IPS1024x600', fmt='RGB888',
         frame_buffer2=fb2,
         color_space=color_space,
         rgb565_byte_swap=False,
+        # Hand the backlight to the display driver (matches the ESP32 RGB
+        # model: the bus stays unaware of it). The driver leaves it OFF after
+        # construction; we turn it on below once the panel is up. On soft reset
+        # the framework's LV_EVENT.DELETE handler drives it back off, because
+        # the STM32 port does not reset GPIOs and the panel would otherwise
+        # stay lit over a torn-down framebuffer.
+        backlight_pin=Pin(_pin(_BOARD['bl']), Pin.OUT),
+        backlight_on_state=rgb_display.STATE_HIGH,
     )
     disp.init()
+    disp.set_backlight(100)
     _keep['display'] = disp
     return disp
 

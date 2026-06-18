@@ -135,7 +135,8 @@ def make_display(variant='V10', panel='IPS1024x600', fmt='RGB565',
     rst.value(1)
     time.sleep_ms(120)
     _keep['rst'] = rst
-    _keep['bl'] = Pin(_pin(b['bl']), Pin.OUT, value=1)
+    # The backlight is handed to the display driver below (backlight_pin),
+    # not driven here.
 
     bus = make_rgb_bus(variant, panel, fmt)
     _keep['bus'] = bus
@@ -194,8 +195,18 @@ def make_display(variant='V10', panel='IPS1024x600', fmt='RGB565',
         frame_buffer2=fb2,
         color_space=color_space,
         rgb565_byte_swap=False,
+        # Hand the backlight to the display driver (matches the ESP32 RGB
+        # model: the bus stays unaware of it). The driver leaves it OFF after
+        # construction; we turn it on below once the panel is up. On soft reset
+        # the framework's LV_EVENT.DELETE handler drives it back off, because
+        # the STM32 port does not reset GPIOs and the panel would otherwise
+        # stay lit over a torn-down framebuffer. b['bl'] is the per-variant pin
+        # (V10=H6, V13=D12).
+        backlight_pin=Pin(_pin(b['bl']), Pin.OUT),
+        backlight_on_state=rgb_display.STATE_HIGH,
     )
     disp.init()
+    disp.set_backlight(100)
     _keep['display'] = disp
     return disp
 

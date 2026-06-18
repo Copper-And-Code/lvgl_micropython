@@ -282,6 +282,17 @@ class DisplayDriver:
             None
         )
 
+        # Turn the backlight off when the display is deleted. lv_deinit()
+        # deletes every display (while the heap is still valid) and that sends
+        # LV_EVENT.DELETE; on ports that do not reset GPIOs on soft reset (e.g.
+        # STM32) this keeps the panel backlight from staying lit over a
+        # torn-down framebuffer. No-op for displays without a backlight pin.
+        self._disp_drv.add_event_cb(
+            self._on_delete,
+            lv.EVENT.DELETE,  # NOQA
+            None
+        )
+
         self._displays.append(self)
 
     def _on_size_change(self, _):
@@ -299,6 +310,14 @@ class DisplayDriver:
                 self._color_byte_order, self._ORIENTATION_TABLE, ~rotation
             ))
             self._data_bus.tx_param(_MADCTL, self._param_mv[:1])
+
+    def _on_delete(self, _):
+        # See the LV_EVENT.DELETE registration in _init: drive the backlight
+        # off so it does not stay lit once the display is gone (notably on a
+        # soft reset, where the STM32 port leaves GPIO state untouched). No-op
+        # without a backlight pin.
+        if self._backlight_pin is not None:
+            self.set_backlight(0)
 
     @staticmethod
     def get_displays():
