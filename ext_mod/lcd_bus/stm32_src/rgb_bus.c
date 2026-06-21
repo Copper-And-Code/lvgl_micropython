@@ -27,7 +27,6 @@
     #include "ltdc_hw.h"
     #include "dma2d_hw.h"           // PARTIAL pipeline copy engine
     #include "sw_rotate_interim.h"  // PARTIAL pipeline rotation (interim, §3.4)
-    #include "ltdc_dbg.h"           // bench instrumentation (no-op unless LTDC_BENCH_DEBUG)
 
     // micropython / port includes
     #include "py/obj.h"
@@ -495,12 +494,6 @@
 
     mp_lcd_err_t stm32_rgb_tx_color(mp_obj_t obj, int lcd_cmd, void *color, size_t color_size, int x_start, int y_start, int x_end, int y_end, uint8_t rotation, bool last_update)
     {
-        // MEASUREMENT_PLAN.md — the one measurement: a single GPIO pulse around
-        // the whole synchronous tx_color (HI on entry, LO before every return).
-        // One pulse width captures both the per-partial rotation+copy cost and
-        // the synchronous flush stall, at 0/90/180. No-op unless LTDC_BENCH_DEBUG.
-        DBG_A_HI();
-
         LCD_UNUSED(lcd_cmd);
         LCD_UNUSED(color_size);
 
@@ -530,16 +523,10 @@
                         (unsigned int)LTDC_SWAP_TIMEOUT_MS);
                 }
             } else {
-                // DBG_B brackets the CPU transpose only, to measure the
-                // per-partial rotation cost (90 vs 180 is the deciding number:
-                // equal => 180 is treated as a generic transpose and separating
-                // it is a win). Runs only at rotation != 0.
-                DBG_B_HI();
                 sw_rotate_interim(idle, color,
                                   (uint32_t)x_start, (uint32_t)y_start,
                                   (uint32_t)x_end, (uint32_t)y_end,
                                   self->width, self->height, bpp, rotation);
-                DBG_B_LO();
             }
 
 #if STM32_RGB_DIRTY_RESYNC
@@ -650,7 +637,6 @@
 #endif
             }
 
-            DBG_A_LO();   // measurement end (PARTIAL path)
             return LCD_OK;
         }
 
@@ -720,7 +706,6 @@
             }
         }
 
-        DBG_A_LO();   // measurement end (DIRECT path)
         return LCD_OK;
     }
 

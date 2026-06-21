@@ -17,7 +17,6 @@
     #include "dma2d_hw.h"  // dma2d_hw_deinit (soft-reset hook)
     #include STM32_HAL_H  // CMSIS register defs + HAL RCC/GPIO
     #include "irq.h"      // IRQ_PRI_TIMX
-    #include "ltdc_dbg.h" // bench instrumentation (no-op unless LTDC_BENCH_DEBUG)
 
     #include <stddef.h>
 
@@ -412,8 +411,6 @@
         // the NVIC at the same priority as the MicroPython timer IRQs.
         NVIC_SetPriority(LTDC_IRQn, IRQ_PRI_TIMX);
         NVIC_EnableIRQ(LTDC_IRQn);
-
-        ltdc_dbg_init();  // configure the PE2 (DBG_A) debug pin (no-op in production)
 
         ltdc_initialized = true;
         return LCD_OK;
